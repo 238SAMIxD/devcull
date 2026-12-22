@@ -41,7 +41,7 @@ func (p *PipCleaner) IsInstalled(ctx context.Context) bool {
 	if cmd == "" {
 		return false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, cmd, "--version").Run(); err != nil {
 		return false
@@ -50,7 +50,7 @@ func (p *PipCleaner) IsInstalled(ctx context.Context) bool {
 }
 
 func (p *PipCleaner) getCachePath(ctx context.Context) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, p.getCmd(), "cache", "dir").Output()
 	if err != nil {

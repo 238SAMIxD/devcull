@@ -24,7 +24,7 @@ func (d *DotnetCleaner) IsInstalled(ctx context.Context) bool {
 	if _, err := exec.LookPath("dotnet"); err != nil {
 		return false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, "dotnet", "--version").Run(); err != nil {
 		return false
@@ -33,7 +33,7 @@ func (d *DotnetCleaner) IsInstalled(ctx context.Context) bool {
 }
 
 func (d *DotnetCleaner) getCachePaths(ctx context.Context) ([]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "dotnet", "nuget", "locals", "all", "--list").Output()
 	if err != nil {

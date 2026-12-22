@@ -25,7 +25,7 @@ func (n *NpmCleaner) IsInstalled(ctx context.Context) bool {
 	if _, err := exec.LookPath("npm"); err != nil {
 		return false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, "npm", "--version").Run(); err != nil {
 		return false
@@ -34,7 +34,7 @@ func (n *NpmCleaner) IsInstalled(ctx context.Context) bool {
 }
 
 func (n *NpmCleaner) getCachePath(ctx context.Context) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "npm", "config", "get", "cache").Output()
 	if err != nil {

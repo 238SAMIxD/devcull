@@ -25,7 +25,7 @@ func (u *UvCleaner) IsInstalled(ctx context.Context) bool {
 	if _, err := exec.LookPath("uv"); err != nil {
 		return false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if err := exec.CommandContext(ctx, "uv", "--version").Run(); err != nil {
 		return false
@@ -34,7 +34,7 @@ func (u *UvCleaner) IsInstalled(ctx context.Context) bool {
 }
 
 func (u *UvCleaner) getCachePath(ctx context.Context) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "uv", "cache", "dir").Output()
 	if err != nil {

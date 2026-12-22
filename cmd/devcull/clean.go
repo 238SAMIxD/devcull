@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -26,8 +27,9 @@ type runStat struct {
 }
 
 var cleanCmd = &cobra.Command{
-	Use:   "clean [tool...]",
-	Short: "Run the cleaners (optionally specify which tools to clean)",
+	Use:          "clean [tool...]",
+	Short:        "Run the cleaners (optionally specify which tools to clean)",
+	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		allCleaners := getAllCleaners()
 
@@ -71,15 +73,12 @@ var cleanCmd = &cobra.Command{
 			}
 			stopSpinner()
 
-			var totalReclaimable int64
-			for _, r := range scanResults {
-				if r.Err != nil {
-					fmt.Printf("⚠️ %s scan failed: %v\n", r.CleanerName, r.Err)
-					continue
-				}
-				if !r.Skipped {
-					totalReclaimable += r.Reclaimable
-				}
+			totalReclaimable, warnings, err := summarizePreflight(ctx, scanResults)
+			for _, w := range warnings {
+				fmt.Println(w)
+			}
+			if err != nil {
+				return err
 			}
 
 			if totalReclaimable == 0 {
@@ -170,6 +169,34 @@ var cleanCmd = &cobra.Command{
 
 		return nil
 	},
+}
+
+func summarizePreflight(ctx context.Context, results []engine.ScanResult) (int64, []string, error) {
+	if ctx.Err() != nil {
+		return 0, nil, ctx.Err()
+	}
+
+	var totalReclaimable int64
+	var warnings []string
+	hadScanErr := false
+	for _, r := range results {
+		if r.Err != nil {
+			if errors.Is(r.Err, context.Canceled) {
+				continue
+			}
+			hadScanErr = true
+			warnings = append(warnings, fmt.Sprintf("⚠️ %s scan failed: %v", r.CleanerName, r.Err))
+			continue
+		}
+		if !r.Skipped {
+			totalReclaimable += r.Reclaimable
+		}
+	}
+
+	if totalReclaimable == 0 && hadScanErr {
+		return 0, warnings, fmt.Errorf("preflight scan failed")
+	}
+	return totalReclaimable, warnings, nil
 }
 
 func printCleanResults(results []engine.Result, args []string, dryRun bool) (int64, bool, []runStat) {

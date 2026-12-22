@@ -82,7 +82,11 @@ func (c *CondaCleaner) getCleanSize(ctx context.Context, dryRun bool) (int64, er
 		return 0, nil
 	}
 
-	ctx2, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	timeout := 5 * time.Minute
+	if dryRun {
+		timeout = 30 * time.Second
+	}
+	ctx2, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	args := []string{"clean", "--all", "--json"}
