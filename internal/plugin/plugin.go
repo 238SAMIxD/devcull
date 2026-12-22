@@ -91,7 +91,11 @@ func (p *SubprocessCleaner) Clean(ctx context.Context, dryRun bool) (int64, erro
 		args = append(args, "--dry-run")
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	timeout := 5 * time.Minute
+	if dryRun {
+		timeout = 30 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, p.manifest.Entrypoint[0], args...)
