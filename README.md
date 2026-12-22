@@ -44,6 +44,13 @@ devcull clean
 - **Node & JS:** npm, pnpm, yarn, bun, deno caches
 - **IDEs & Editors:** VS Code, JetBrains (IntelliJ, WebStorm, etc.), Neovim, Visual Studio, Eclipse, Sublime Text
 
+> **Safety notes:** `devcull clean` strictly targets disposable caches by default and preserves installed apps, toolchains, installers, and package stores:
+> - **Conan** is intentionally excluded from default `devcull clean` because `~/.conan/data` (Conan 1) and `~/.conan2/p` (Conan 2) hold full package stores (exported recipes, locally built/private packages, and Conan 2's SQLite index) rather than disposable download caches. Use `conan cache clean` or `conan remove` directly, or manage a configured `download_cache`.
+> - **JetBrains (Windows)** only cleans `<Product>\caches` directories under `%LOCALAPPDATA%\JetBrains` (excluding `Toolbox` and `Fleet`).
+> - **Kotlin** only cleans `~/.konan/cache` (preserving Kotlin/Native toolchains in `~/.konan`).
+> - **Unity** excludes `UnityHub/Downloads` editor installers across all platforms.
+> - **Cargo**, **.NET**, and **Go** preserve offline package stores by default: Cargo excludes `~/.cargo/git`, `dotnet` clears `http-cache`, `temp`, and `plugins-cache` (excluding `global-packages`), and Go runs `go clean -cache` only (excluding `GOMODCACHE`).
+
 ## The Plugin Ecosystem
 
 `devcull` doesn't just rely on native Go implementations. You can drop a custom plugin into `~/.config/devcull/plugins/` written in **any language**. The engine communicates with plugins by passing commands as positional CLI arguments (e.g., `./plugin clean`) and expects a single JSON response on standard output.

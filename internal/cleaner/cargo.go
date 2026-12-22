@@ -56,8 +56,9 @@ func (c *CargoCleaner) getCachePaths() ([]string, error) {
 
 	return []string{
 		filepath.Join(cargoHome, "registry", "cache"),
+		// registry/src is re-extracted from registry/cache or re-downloaded from the registry.
+		// ~/.cargo/git is intentionally excluded because it holds cloned git dependencies needed offline.
 		filepath.Join(cargoHome, "registry", "src"),
-		filepath.Join(cargoHome, "git"),
 	}, nil
 }
 

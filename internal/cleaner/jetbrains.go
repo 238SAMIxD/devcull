@@ -2,10 +2,10 @@ package cleaner
 
 import (
 	"context"
-
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 type JetBrainsCleaner struct{}
@@ -17,24 +17,50 @@ func (c *JetBrainsCleaner) Aliases() []string {
 	return []string{"idea", "intellij", "pycharm", "webstorm", "goland", "rider", "clion", "phpstorm", "rubymine"}
 }
 
-func (c *JetBrainsCleaner) getPaths() []string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return nil
-	}
-
-	switch runtime.GOOS {
+func jetBrainsPaths(goos, home, localAppData string) []string {
+	switch goos {
 	case "darwin":
+		if home == "" {
+			return nil
+		}
 		return []string{filepath.Join(home, "Library", "Caches", "JetBrains")}
 	case "windows":
-		localAppData := os.Getenv("LOCALAPPDATA")
 		if localAppData == "" {
 			return nil
 		}
-		return []string{filepath.Join(localAppData, "JetBrains")}
+		// %LOCALAPPDATA%\JetBrains contains Toolbox\apps (installed IDEs), Fleet data,
+		// and local state; restrict strictly to per-IDE <Product>\caches directories.
+		root := filepath.Join(localAppData, "JetBrains")
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			return nil
+		}
+		var paths []string
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			name := entry.Name()
+			if strings.EqualFold(name, "Toolbox") || strings.EqualFold(name, "Fleet") {
+				continue
+			}
+			cacheDir := filepath.Join(root, name, "caches")
+			if info, err := os.Lstat(cacheDir); err == nil && info.IsDir() {
+				paths = append(paths, cacheDir)
+			}
+		}
+		return paths
 	default:
+		if home == "" {
+			return nil
+		}
 		return []string{filepath.Join(home, ".cache", "JetBrains")}
 	}
+}
+
+func (c *JetBrainsCleaner) getPaths() []string {
+	home, _ := os.UserHomeDir()
+	return jetBrainsPaths(runtime.GOOS, home, os.Getenv("LOCALAPPDATA"))
 }
 
 func (c *JetBrainsCleaner) IsInstalled(ctx context.Context) bool {
