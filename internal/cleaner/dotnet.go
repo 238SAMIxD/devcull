@@ -32,6 +32,29 @@ func (d *DotnetCleaner) IsInstalled(ctx context.Context) bool {
 	return true
 }
 
+// Only target disposable NuGet caches; global-packages is intentionally
+// excluded so offline restores and installed package stores remain intact.
+var dotnetDisposableCaches = []string{"http-cache", "temp", "plugins-cache"}
+
+func parseDotnetCachePaths(output string) []string {
+	var paths []string
+	for _, line := range strings.Split(output, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if after, ok := strings.CutPrefix(trimmed, "info :"); ok {
+			trimmed = strings.TrimSpace(after)
+		}
+		for _, cache := range dotnetDisposableCaches {
+			if after, ok := strings.CutPrefix(trimmed, cache+":"); ok {
+				if path := strings.TrimSpace(after); path != "" {
+					paths = append(paths, path)
+				}
+				break
+			}
+		}
+	}
+	return paths
+}
+
 func (d *DotnetCleaner) getCachePaths(ctx context.Context) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -40,23 +63,7 @@ func (d *DotnetCleaner) getCachePaths(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	var paths []string
-	lines := strings.Split(string(out), "\n")
-
-	prefixes := []string{"http-cache:", "global-packages:", "temp:", "plugins-cache:"}
-
-	for _, line := range lines {
-		for _, prefix := range prefixes {
-			if idx := strings.Index(line, prefix); idx != -1 {
-				path := strings.TrimSpace(line[idx+len(prefix):])
-				if path != "" {
-					paths = append(paths, path)
-				}
-				break
-			}
-		}
-	}
-	return paths, nil
+	return parseDotnetCachePaths(string(out)), nil
 }
 
 func (d *DotnetCleaner) EstimateReclaimable(ctx context.Context) (int64, error) {
@@ -77,10 +84,13 @@ func (d *DotnetCleaner) Clean(ctx context.Context, dryRun bool) (int64, error) {
 		return before, nil
 	}
 
-	ctx2, cancel2 := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel2()
-	if err := exec.CommandContext(ctx2, "dotnet", "nuget", "locals", "all", "--clear").Run(); err != nil {
-		return 0, err
+	for _, cache := range dotnetDisposableCaches {
+		ctx2, cancel2 := context.WithTimeout(ctx, 5*time.Minute)
+		err := exec.CommandContext(ctx2, "dotnet", "nuget", "locals", cache, "--clear").Run()
+		cancel2()
+		if err != nil {
+			return 0, err
+		}
 	}
 
 	afterPaths, err := d.getCachePaths(ctx)

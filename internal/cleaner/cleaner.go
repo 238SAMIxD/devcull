@@ -87,7 +87,8 @@ func Native() []Cleaner {
 		// C/C++
 		&UnrealCleaner{},
 		&CcacheCleaner{},
-		&ConanCleaner{},
+		// ConanCleaner is intentionally excluded: ~/.conan/data and ~/.conan2/p
+		// are package stores rather than strictly disposable download caches.
 
 		// C#
 		&DotnetCleaner{},
@@ -288,7 +289,8 @@ func isSafeToDelete(targetPath string) bool {
 		filepath.Join(cleanHome, ".gradle"),
 		filepath.Join(cleanHome, ".bun"),
 		filepath.Join(cleanHome, ".nvm"),
-		filepath.Join(cleanHome, ".cargo"),
+		filepath.Join(cleanHome, ".cargo", "registry", "cache"),
+		filepath.Join(cleanHome, ".cargo", "registry", "src"),
 		filepath.Join(cleanHome, ".rustup"),
 		filepath.Join(cleanHome, ".npm"),
 		filepath.Join(cleanHome, ".pnpm-state"),
@@ -296,8 +298,6 @@ func isSafeToDelete(targetPath string) bool {
 		filepath.Join(cleanHome, ".docker"),
 		filepath.Join(cleanHome, ".poetry"),
 		filepath.Join(cleanHome, ".ccache"),
-		filepath.Join(cleanHome, ".conan"),
-		filepath.Join(cleanHome, ".conan2"),
 		filepath.Join(cleanHome, ".dotnet"),
 		filepath.Join(cleanHome, ".android"),
 		filepath.Join(cleanHome, ".dartServer"),
@@ -345,11 +345,10 @@ func isSafeToDelete(targetPath string) bool {
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".p2", "pool", ".cache"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, "Library", "Application Support", "Epic", "UnrealEngine", "Common", "DerivedDataCache"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, "Library", "Unity", "cache", "packages"))
-	safeRoots = append(safeRoots, filepath.Join(cleanHome, "Library", "Application Support", "UnityHub", "Downloads"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, "fvm", "versions", "*", "bin", "cache"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".pub-cache", "hosted"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".pub-cache", "git"))
-	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".konan"))
+	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".konan", "cache"))
 	safeRoots = append(safeRoots, filepath.Join(cleanHome, ".composer", "cache"))
 
 	for _, root := range safeRoots {

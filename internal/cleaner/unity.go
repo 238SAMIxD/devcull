@@ -15,68 +15,64 @@ func (u *UnityCleaner) Category() Category { return CategoryCSharp }
 
 func (u *UnityCleaner) Aliases() []string { return nil }
 
+func unityCachePaths(goos, home, localAppData, configDir string) []string {
+	// UnityHub/Downloads holds multi-GB Unity Editor installers and is
+	// intentionally excluded across all platforms.
+	switch goos {
+	case "darwin":
+		if home == "" {
+			return nil
+		}
+		return []string{
+			filepath.Join(home, "Library", "Unity", "cache", "packages"),
+			filepath.Join(home, "Library", "Caches", "Unity", "gi_cache"),
+		}
+	case "windows":
+		if localAppData == "" {
+			return nil
+		}
+		return []string{
+			filepath.Join(localAppData, "Unity", "cache", "packages"),
+			filepath.Join(localAppData, "Unity", "cache", "gi_cache"),
+		}
+	default:
+		if configDir == "" {
+			return nil
+		}
+		return []string{
+			filepath.Join(configDir, "unity3d", "cache", "packages"),
+			filepath.Join(configDir, "unity3d", "cache", "gi_cache"),
+		}
+	}
+}
+
 func (u *UnityCleaner) getCachePaths() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
 
-	var paths []string
-
-	switch runtime.GOOS {
-	case "darwin":
-		paths = []string{
-			filepath.Join(home, "Library", "Unity", "cache", "packages"),
-			filepath.Join(home, "Library", "Caches", "Unity", "gi_cache"),
-			filepath.Join(home, "Library", "Application Support", "UnityHub", "Downloads"), // Hub Installers
-		}
-	case "windows":
-		localAppData := os.Getenv("LOCALAPPDATA")
-		if localAppData != "" {
-			if !filepath.IsAbs(localAppData) {
-				if abs, err := filepath.Abs(localAppData); err == nil {
-					localAppData = abs
-				} else {
-					localAppData = ""
-				}
+	var localAppData string
+	if runtime.GOOS == "windows" {
+		localAppData = os.Getenv("LOCALAPPDATA")
+		if localAppData != "" && !filepath.IsAbs(localAppData) {
+			if abs, err := filepath.Abs(localAppData); err == nil {
+				localAppData = abs
+			} else {
+				localAppData = ""
 			}
-		}
-
-		appData := os.Getenv("APPDATA")
-		if appData != "" {
-			if !filepath.IsAbs(appData) {
-				if abs, err := filepath.Abs(appData); err == nil {
-					appData = abs
-				} else {
-					appData = ""
-				}
-			}
-		}
-
-		if localAppData != "" {
-			paths = append(paths,
-				filepath.Join(localAppData, "Unity", "cache", "packages"),
-				filepath.Join(localAppData, "Unity", "cache", "gi_cache"),
-			)
-		}
-		if appData != "" {
-			paths = append(paths,
-				filepath.Join(appData, "UnityHub", "Downloads"),
-			)
-		}
-	default:
-		configDir, err := os.UserConfigDir()
-		if err != nil {
-			return nil
-		}
-		paths = []string{
-			filepath.Join(configDir, "unity3d", "cache", "packages"),
-			filepath.Join(configDir, "unity3d", "cache", "gi_cache"),
-			filepath.Join(configDir, "UnityHub", "Downloads"),
 		}
 	}
 
-	return paths
+	var configDir string
+	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
+		configDir, err = os.UserConfigDir()
+		if err != nil {
+			return nil
+		}
+	}
+
+	return unityCachePaths(runtime.GOOS, home, localAppData, configDir)
 }
 
 func (u *UnityCleaner) IsInstalled(ctx context.Context) bool {

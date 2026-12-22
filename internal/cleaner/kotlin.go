@@ -19,7 +19,9 @@ func (k *KotlinCleaner) getCachePath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".konan"), nil
+	// Only clear the disposable cache subdirectory; ~/.konan also holds
+	// Kotlin/Native compiler toolchains and platform SDKs.
+	return filepath.Join(home, ".konan", "cache"), nil
 }
 
 func (k *KotlinCleaner) IsInstalled(ctx context.Context) bool {

@@ -33,20 +33,26 @@ func (g *GoCleaner) IsInstalled(ctx context.Context) bool {
 	return true
 }
 
+// Only target GOCACHE by default; GOMODCACHE is intentionally preserved so
+// downloaded modules remain available offline.
+func goCacheEnvVars() []string {
+	return []string{"GOCACHE"}
+}
+
+func goCleanArgs() []string {
+	return []string{"clean", "-cache"}
+}
+
 func (g *GoCleaner) getCachePaths(ctx context.Context) ([]string, error) {
 	var paths []string
-	ctx1, cancel1 := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel1()
-	if out, err := exec.CommandContext(ctx1, "go", "env", "GOCACHE").Output(); err == nil {
-		if p := strings.TrimSpace(string(out)); p != "" {
-			paths = append(paths, p)
-		}
-	}
-	ctx2, cancel2 := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel2()
-	if out, err := exec.CommandContext(ctx2, "go", "env", "GOMODCACHE").Output(); err == nil {
-		if p := strings.TrimSpace(string(out)); p != "" {
-			paths = append(paths, p)
+	for _, envVar := range goCacheEnvVars() {
+		ctxEnv, cancel := context.WithTimeout(ctx, 30*time.Second)
+		out, err := exec.CommandContext(ctxEnv, "go", "env", envVar).Output()
+		cancel()
+		if err == nil {
+			if p := strings.TrimSpace(string(out)); p != "" {
+				paths = append(paths, p)
+			}
 		}
 	}
 	if len(paths) == 0 {
@@ -75,7 +81,7 @@ func (g *GoCleaner) Clean(ctx context.Context, dryRun bool) (int64, error) {
 
 	ctx2, cancel2 := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel2()
-	if err := exec.CommandContext(ctx2, "go", "clean", "-cache", "-modcache").Run(); err != nil {
+	if err := exec.CommandContext(ctx2, "go", goCleanArgs()...).Run(); err != nil {
 		return 0, err
 	}
 
